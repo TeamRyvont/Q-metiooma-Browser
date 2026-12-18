@@ -107,8 +107,11 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          ls -la dist
-          cd dist
+          # Artifacts keep their release/<version>/ folder: flatten them first.
+          mkdir upload
+          find dist -type f \( -name '*.exe' -o -name '*.dmg' -o -name '*.AppImage' -o -name '*.deb' \) -exec mv {} upload/ \;
+          cd upload
+          ls -la
           sha256sum * > SHA256SUMS.txt
           gh release create "$GITHUB_REF_NAME" * \
             --repo "$GITHUB_REPOSITORY" \
