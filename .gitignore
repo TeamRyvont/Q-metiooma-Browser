@@ -1,0 +1,6 @@
+node_modules/
+out/
+release/
+*.log
+# Tor binaries are downloaded and verified by scripts/fetch-tor.mjs
+resources/tor/

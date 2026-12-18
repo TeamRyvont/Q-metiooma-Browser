@@ -1,0 +1,74 @@
+appId: com.qmetiooma.browser
+productName: Q-metiooma Browser
+copyright: Copyright © 2026 Ryvont
+directories:
+  output: release/${version}
+  buildResources: build
+files:
+  - out/**/*
+  - package.json
+asar: true
+
+# The Tor Expert Bundle (tor + pluggable transports) ships next to the app,
+# outside the asar. Fetch it first: node scripts/fetch-tor.mjs
+win:
+  icon: build/icon.png
+  # Windows on ARM runs the x64 tor under emulation.
+  extraResources:
+    - from: resources/tor/win32-x64
+      to: tor
+      filter: ['**/*', '!.bundle-sha256']
+  target:
+    - target: nsis
+      arch: [x64, arm64]
+    - target: portable
+      arch: [x64]
+  artifactName: Q-metiooma-Browser-Setup-${version}-${arch}.${ext}
+# The portable .exe keeps all profile data in a "Q-metiooma Data" folder next to itself.
+portable:
+  artifactName: Q-metiooma-Browser-Portable-${version}-${arch}.${ext}
+nsis:
+  oneClick: false
+  allowToChangeInstallationDirectory: true
+  createDesktopShortcut: true
+  createStartMenuShortcut: true
+  shortcutName: Q-metiooma Browser
+
+mac:
+  icon: build/icon.png
+  extraResources:
+    - from: resources/tor/darwin-${arch}
+      to: tor
+      filter: ['**/*', '!.bundle-sha256']
+  category: public.app-category.productivity
+  target:
+    - target: dmg
+      arch: [x64, arm64]
+  artifactName: Q-metiooma-Browser-${version}-mac-${arch}.${ext}
+  # Unsigned CI builds: a hardened runtime without a signature and
+  # notarisation buys nothing and breaks the universal merge.
+  identity: null
+  hardenedRuntime: false
+  extendInfo:
+    NSCameraUsageDescription: Websites may ask to use your camera.
+    NSMicrophoneUsageDescription: Websites may ask to use your microphone.
+
+linux:
+  icon: build/icon.png
+  extraResources:
+    - from: resources/tor/linux-${arch}
+      to: tor
+      filter: ['**/*', '!.bundle-sha256']
+  category: Network;WebBrowser
+  target:
+    - AppImage
+    - deb
+  artifactName: Q-metiooma-Browser-${version}-linux-${arch}.${ext}
+  mimeTypes:
+    - x-scheme-handler/http
+    - x-scheme-handler/https
+    - text/html
+
+protocols:
+  - name: Web
+    schemes: [http, https]

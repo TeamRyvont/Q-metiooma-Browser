@@ -1,0 +1,52 @@
+{
+  "name": "q-metiooma-browser",
+  "version": "1.0.0",
+  "description": "Q-metiooma Browser: a fast, private, feature-complete desktop browser. Based on Qou by Ryvont.",
+  "main": "out/main/index.js",
+  "scripts": {
+    "dev": "electron-vite dev",
+    "build": "electron-vite build",
+    "start": "electron-vite preview",
+    "dist:win": "node scripts/fetch-tor.mjs win32-x64 && electron-vite build && electron-builder --win",
+    "dist:mac": "node scripts/fetch-tor.mjs darwin-x64 darwin-arm64 && electron-vite build && electron-builder --mac",
+    "dist:linux": "node scripts/fetch-tor.mjs linux-x64 && electron-vite build && electron-builder --linux",
+    "dist": "node scripts/fetch-tor.mjs && electron-vite build && electron-builder",
+    "typecheck": "tsc --noEmit -p .",
+    "logo": "node scripts/logo.mjs",
+    "tiles": "node scripts/tiles.mjs",
+    "tor:fetch": "node scripts/fetch-tor.mjs"
+  },
+  "author": {
+    "name": "Ryvont",
+    "email": "RyvontTeam@users.noreply.github.com"
+  },
+  "license": "MIT",
+  "type": "commonjs",
+  "devDependencies": {
+    "@mozilla/readability": "^0.6.0",
+    "@types/react": "^19.3.3",
+    "@types/react-dom": "^19.3.0",
+    "@vitejs/plugin-react": "^6.3.1",
+    "dompurify": "^3.5.1",
+    "electron": "^45.7.0",
+    "electron-builder": "^26.18.0",
+    "electron-vite": "^6.0.0",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "simple-icons": "^16.41.0",
+    "typescript": "^7.0.2"
+  },
+  "dependencies": {
+    "@fontsource-variable/inter": "^5.3.2",
+    "@ghostery/adblocker-electron": "^2.20.3"
+  },
+  "productName": "Q-metiooma Browser",
+  "homepage": "https://github.com/TeamRyvont/Q-metiooma-Browser",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/TeamRyvont/Q-metiooma-Browser.git"
+  },
+  "bugs": {
+    "url": "https://github.com/TeamRyvont/Q-metiooma-Browser/issues"
+  }
+}

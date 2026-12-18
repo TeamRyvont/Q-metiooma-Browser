@@ -1,0 +1,116 @@
+name: Build Q-metiooma Browser
+
+# Three builds — Windows, macOS and Linux — on every push to main, on every
+# version tag (v1.2.3), and by hand from the Actions tab. A tag also publishes
+# a GitHub Release with every installer attached.
+
+on:
+  push:
+    branches: [main]
+    tags: ['v*']
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: build-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  build:
+    name: ${{ matrix.name }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - name: Windows
+            os: windows-latest
+            dist: --win
+          - name: macOS
+            os: macos-latest
+            dist: --mac
+          - name: Linux
+            os: ubuntu-latest
+            dist: --linux
+    runs-on: ${{ matrix.os }}
+    # The longest a GitHub-hosted job may run. Builds take minutes, but a slow
+    # runner or a slow mirror must never turn into a failed build.
+    timeout-minutes: 360
+    env:
+      ELECTRON_BUILDER_HTTP_TIMEOUT: 600000
+      npm_config_fetch_retries: 5
+      npm_config_fetch_retry_mintimeout: 20000
+      npm_config_fetch_retry_maxtimeout: 120000
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Install dependencies
+        shell: bash
+        run: |
+          for i in 1 2 3; do npm ci && exit 0; echo "npm ci failed, retry $i"; sleep 30; done; exit 1
+
+      - name: Typecheck
+        run: npm run typecheck
+
+      - name: Fetch and verify the Tor Expert Bundle (pinned SHA-256)
+        shell: bash
+        run: |
+          for i in 1 2 3; do node scripts/fetch-tor.mjs && exit 0; echo "Tor download failed, retry $i"; sleep 30; done; exit 1
+
+      - name: Build the app
+        run: npx electron-vite build
+
+      - name: Package installers
+        shell: bash
+        run: |
+          for i in 1 2; do npx electron-builder ${{ matrix.dist }} --publish never && exit 0; echo "packaging failed, retry $i"; sleep 30; done; exit 1
+        env:
+          # Optional code signing: add these secrets in the repository settings to sign builds.
+          CSC_LINK: ${{ secrets.CSC_LINK }}
+          CSC_KEY_PASSWORD: ${{ secrets.CSC_KEY_PASSWORD }}
+          CSC_IDENTITY_AUTO_DISCOVERY: ${{ secrets.CSC_LINK != '' }}
+
+      - name: Upload ${{ matrix.name }} build
+        uses: actions/upload-artifact@v4
+        with:
+          name: Q-metiooma-Browser-${{ matrix.name }}
+          path: |
+            release/*/*.exe
+            release/*/*.dmg
+            release/*/*.AppImage
+            release/*/*.deb
+          if-no-files-found: error
+          compression-level: 0
+          retention-days: 30
+
+  release:
+    name: Publish release
+    if: startsWith(github.ref, 'refs/tags/v')
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          path: dist
+          merge-multiple: true
+      - name: Create the release with every installer attached
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          ls -la dist
+          cd dist
+          sha256sum * > SHA256SUMS.txt
+          gh release create "$GITHUB_REF_NAME" * \
+            --repo "$GITHUB_REPOSITORY" \
+            --title "Q-metiooma Browser ${GITHUB_REF_NAME#v}" \
+            --notes "Installers for Windows, macOS and Linux, built by GitHub Actions from this tag. Builds are not code-signed: see the README. SHA-256 checksums are in SHA256SUMS.txt."
